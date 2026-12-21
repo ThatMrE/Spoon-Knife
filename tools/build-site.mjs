@@ -23,6 +23,7 @@ const TREE = [
 /** A partial copy would deploy a page that 404s on its own modules. */
 const REQUIRED = [
   'index.html',
+  'favicon.svg',
   'css/style.css',
   'js/app.js',
   'js/loopback.js',

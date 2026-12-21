@@ -6,7 +6,8 @@
   --bg-sunken: #070912;
   --line: #2a3350;
   --ink: #e8ecfb;
-  --ink-dim: #8d97b8;
+  /* Light enough for 11px labels on --line, not only on the page background. */
+  --ink-dim: #969fbe;
   --accent: #35e0d0;
   --accent-ink: #04211f;
   --warn: #ffb545;
@@ -296,7 +297,8 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border-radius
   width: 84px; height: 84px; border-radius: 50%;
   font: inherit; font-weight: 900; font-size: 13px; letter-spacing: 0.08em;
   background: radial-gradient(circle at 35% 30%, #ff7d92, var(--danger));
-  color: #fff; border: 3px solid #7a2436; cursor: pointer; touch-action: manipulation;
+  /* White on this red misses AA at 13px. Dark ink matches the other bright buttons. */
+  color: #2b0008; border: 3px solid #7a2436; cursor: pointer; touch-action: manipulation;
   box-shadow: 0 5px 0 #591826;
 }
 .push:active { transform: translateY(4px); box-shadow: 0 1px 0 #591826; }
@@ -353,14 +355,20 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border-radius
   transform: translateX(-50%);
   z-index: 30; max-width: 90vw;
   padding: 12px 18px; border-radius: 99px;
-  background: var(--danger); color: #fff; font-weight: 700; font-size: 15px;
+  background: var(--danger); color: #2b0008; font-weight: 700; font-size: 15px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 .toast[hidden] { display: none; }
-.toast.is-info { background: var(--bg-raised); border: 2px solid var(--line); }
+.toast.is-info { background: var(--bg-raised); border: 2px solid var(--line); color: var(--ink); }
 
 @media (prefers-reduced-motion: reduce) {
-  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .allhands-btn, .rejoin-spinner, .order.flash-good, .order.flash-bad { animation: none !important; }
 }
 
 /* ─────────────────────────── the party games ───────────────────────────
@@ -493,7 +501,8 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border-radius
 .look-emblem { font-size: 34px; line-height: 1; }
 .look-words { display: flex; flex-direction: column; min-width: 0; }
 .look-name { font-weight: 800; font-size: 19px; }
-.look-detail { font-size: 13px; opacity: 0.75; }
+/* 0.75 failed AA on red and blue. 0.92 still reads as secondary and clears every swatch. */
+.look-detail { font-size: 13px; opacity: 0.92; }
 
 .swatches { display: flex; gap: 8px; }
 .swatch { flex: 1; height: 42px; border: 3px solid transparent; border-radius: 12px; }
@@ -539,7 +548,7 @@ input[type="range"]::-moz-range-thumb { width: 28px; height: 28px; border-radius
 .overlay-beacon { gap: 10px; }
 .beacon-emblem { font-size: 42vw; line-height: 1; }
 .beacon-name { font-size: 11vw; font-weight: 800; letter-spacing: 0.04em; }
-.beacon-sub { margin: 0; font-size: 14px; opacity: 0.7; }
+.beacon-sub { margin: 0; font-size: 14px; opacity: 0.92; }
 
 /* ─────────────────── the game running underneath ─────────────────── */
 
