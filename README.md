@@ -18,6 +18,35 @@ where they are sitting, and can hold their phone up as a flag.
 No app store, no accounts, no internet. One laptop — or one Android phone —
 runs it for the room, and everybody else opens a URL.
 
+The solo copy that is actually on the internet is
+[sociovia.netlify.app](https://sociovia.netlify.app).
+
+## Running it locally
+
+Node 20 or newer. There are no dependencies, so there is nothing to install.
+
+```sh
+git clone https://github.com/ThatMrE/Spoon-Knife.git
+cd Spoon-Knife
+npm start
+```
+
+`npm start` is the multiplayer server. It prints a URL; every phone on the same
+WiFi opens it. `npm run dev` restarts that server when a file changes, and
+`npm test` runs the suite.
+
+[sociovia.netlify.app](https://sociovia.netlify.app) is not that server. It is
+the static build, which can only offer solo practice. Preview that build
+locally with:
+
+```sh
+node tools/build-site.mjs
+python3 -m http.server 8080 --directory site
+```
+
+Then open <http://127.0.0.1:8080>. Why the hosted copy is solo-only is
+[below](#why-the-hosted-copy-is-solo-only).
+
 It started as a recreation of [Spaceteam](https://spaceteam.ca/), which is
 still the loudest game in it: everyone holds a console full of gizmos nobody
 else can see, and everyone is given instructions for gizmos that are usually on
@@ -51,12 +80,10 @@ learning the panel.
 on this phone*, and everyone else taps *Find ships on this WiFi*. See
 [The Android app](#the-android-app).
 
-**From a laptop**, if you would rather play in the browser. Needs Node 20 or
-newer, and there are **no dependencies** — nothing to install.
+**From a laptop**, if you would rather play in the browser. From a checkout
+([above](#running-it-locally)):
 
 ```sh
-git clone <this repo>
-cd Spoon-Knife
 node server/index.js
 ```
 
@@ -413,7 +440,7 @@ Pushing to `master` deploys; pull requests get their own preview.
 npm test
 ```
 
-54 tests, no test framework — just `node --test`:
+No test framework — just `node --test`:
 
 * **Unit** — WebSocket framing (including the RFC 6455 handshake vector),
   path-traversal safety on the static server, console generation and the
@@ -460,6 +487,10 @@ CI runs the Node suite on Node 20, 22, 24 and 26, and builds the APK.
 * Table names, so a list of them reads as more than a row of first names
 * A proper score history, and per-crew records
 * Optional QR code in the terminal so nobody has to type an IP address
+
+## License
+
+[MIT](LICENSE). Copyright 2026 Elliot Roth.
 
 ---
 
