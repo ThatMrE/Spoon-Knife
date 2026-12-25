@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sociovia">
+  <!-- Maskable: the mark sits inside the middle 60% so a circular or squircle
+       crop on a phone's home screen cannot clip it. -->
+  <rect width="64" height="64" fill="#0a0d18"/>
+  <g transform="translate(32 32) scale(0.62) translate(-32 -32)"
+     fill="none" stroke="#35e0d0" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 16v6"/>
+    <path d="M27 14h10"/>
+    <circle cx="32" cy="36" r="16"/>
+    <path d="M16 36h32"/>
+    <path d="M32 20v32"/>
+    <path d="M20.5 26.5c7 5 16 5 23 0"/>
+    <path d="M20.5 45.5c7-5 16-5 23 0"/>
+    <path d="M22 32c6.5 2.2 13.5 2.2 20 0"/>
+    <path d="M22 40c6.5-2.2 13.5-2.2 20 0"/>
+  </g>
+</svg>

@@ -6,6 +6,7 @@
  */
 import { createServer } from 'node:http';
 import { createReadStream, promises as fs } from 'node:fs';
+import { createGzip } from 'node:zlib';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +50,14 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json',
 };
+
+/**
+ * The client is entirely text, which is exactly what gzip is good at: the
+ * payload a joining phone downloads drops from about 190 KB to about 60 KB.
+ * That is the difference between scanning a code and watching a spinner on a
+ * bar's WiFi with eight other phones on it.
+ */
+const COMPRESSIBLE = /^(?:text\/|application\/(?:javascript|json|manifest\+json)|image\/svg)/;
 
 /**
  * Map a request path to a file on disk, or null if it escapes the served dirs.
@@ -144,12 +153,23 @@ async function serveStatic(req, res) {
   try {
     const stat = await fs.stat(path);
     if (!stat.isFile()) throw new Error('not a file');
-    res.writeHead(200, {
-      'Content-Type': MIME[extname(path)] ?? 'application/octet-stream',
-      'Content-Length': stat.size,
+    const type = MIME[extname(path)] ?? 'application/octet-stream';
+    const headers = {
+      'Content-Type': type,
       // Phones reload this constantly while you're tweaking; never cache.
       'Cache-Control': 'no-cache',
-    });
+      Vary: 'Accept-Encoding',
+    };
+
+    if (COMPRESSIBLE.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+      // No Content-Length with it: the compressed size is not known until the
+      // stream ends, and a wrong one truncates the file.
+      res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip' });
+      createReadStream(path).pipe(createGzip()).pipe(res);
+      return;
+    }
+
+    res.writeHead(200, { ...headers, 'Content-Length': stat.size });
     createReadStream(path).pipe(res);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');

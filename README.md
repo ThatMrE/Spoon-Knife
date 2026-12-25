@@ -189,6 +189,31 @@ JS implementation and vice versa.
 `core/` exists for exactly this reason. It holds the host-agnostic rules and is
 served to browsers, while `server/` is the Node-only transport and is not.
 
+### Installing it on a phone without the APK
+
+The page installs to a home screen on its own — `manifest.webmanifest` and a
+small service worker are what make a phone offer that — so a QR code on a table
+is enough. It works from the public HTTPS site; a phone or laptop hosting on the
+bar's WiFi serves plain HTTP, where browsers allow no service worker and there
+is nothing to install from anyway.
+
+What a phone downloads when it scans that code is **about 35 KB**:
+
+| | bytes |
+|---|---|
+| what it used to be | 190,684 |
+| gzip (the whole client is text) | 61,459 |
+| and leaving the rules engine behind | **34,644** |
+
+The last of those is the useful one. `core/` is the game rules, about 80 KB, and
+somebody joining a table never runs them — only solo practice and a hosting
+phone do. It loads on the tap that needs it rather than on every scan.
+
+The service worker is **network first on purpose**. A game talks to a server
+over a socket, so a client cached last week could speak a protocol this week's
+server does not; the cache is only a fallback for when there is no network,
+which is exactly when somebody opens the app to practise alone.
+
 ### Getting the APK
 
 **[Download the latest release](https://github.com/ThatMrE/Spoon-Knife/releases/latest/download/sociovia.apk)**
@@ -196,6 +221,10 @@ served to browsers, while `server/` is the Node-only transport and is not.
 the file on the phone and allow the install when it asks. It is signed with the
 standard Android debug key, which is what makes sideloading possible without a
 store listing.
+
+The APK is about **117 KB**, and that is close to its floor: it has no
+dependencies at all, and the 58 KB of dex in it is the hand-written Java with
+nothing else mixed in.
 
 Releases are cut by `.github/workflows/release.yml`, from a tag or a manual run.
 It builds the APK, refuses to publish one whose bundled client is incomplete —

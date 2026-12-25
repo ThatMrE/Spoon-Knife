@@ -3,7 +3,6 @@
  */
 import { ALL_HANDS, APP_ID, C2S, PHASE, S2C } from '/shared/protocol.js';
 import { Net } from '/js/net.js';
-import { Loopback } from '/js/loopback.js';
 import { buzz, sfx, unlockAudio } from '/js/feedback.js';
 import { MotionWatcher } from '/js/motion.js';
 import { renderGizmo } from '/js/gizmos.js';
@@ -258,7 +257,10 @@ $('btn-solo').addEventListener('click', async () => {
   localStorage.setItem('sociovia:name', name);
   el.homeHint.textContent = '';
 
-  // No server involved: the page runs the rules itself.
+  // No server involved: the page runs the rules itself — which means loading
+  // the rules, ~80 KB of core/ that somebody joining a table never needs. It
+  // is fetched here, on the one tap that actually wants it.
+  const { Loopback } = await import('/js/loopback.js');
   net = wire(new Loopback());
   net.onDown = () => giveUp('Practice ended.');
   await net.connect();
@@ -835,3 +837,22 @@ detectServer().then((server) => {
 
 // Browsers keep audio muted until a real gesture; the first tap anywhere pays for it.
 document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+/**
+ * Register the service worker, which is what makes a phone offer to install
+ * this to the home screen — the point of a QR code on a table. It is network
+ * first, so it never serves a stale client to a fresh server; see sw.js.
+ *
+ * This only takes on a secure origin, so it works on the public HTTPS site and
+ * does nothing when a phone or a laptop is serving the game over plain HTTP on
+ * the WiFi. That is fine: on a LAN there is nothing to install from and the
+ * app is one tap from the host anyway.
+ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // A phone with service workers blocked still plays; it just cannot be
+      // installed or opened without a network.
+    });
+  });
+}
