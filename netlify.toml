@@ -28,3 +28,12 @@
   [headers.values]
     Cache-Control = "no-cache"
 
+# Netlify does not know the .webmanifest extension and was serving this as
+# application/octet-stream. Chrome parses it anyway, but a manifest a browser
+# declines to read means the install option silently never appears, and the
+# wrong type also keeps it out of Netlify's compression.
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+
