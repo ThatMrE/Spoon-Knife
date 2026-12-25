@@ -226,6 +226,7 @@ jobs:
           # Every path the client imports has to resolve inside the image, or
           # the page loads and then dies on a missing module.
           for path in / /js/app.js /js/loopback.js /js/party.js /js/side.js /js/find.js \
+                      /sw.js /manifest.webmanifest /favicon.svg \
                       /css/style.css /shared/protocol.js /shared/looks.js \
                       /core/rooms.js /core/game.js /host/bridge.js \
                       /core/sealed.js /core/games/index.js /core/games/bids.js \

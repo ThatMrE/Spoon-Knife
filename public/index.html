@@ -10,6 +10,8 @@
 <title>Sociovia</title>
 <meta name="description" content="Bar games for people who haven't met yet. Same WiFi, no app, no accounts.">
 <link rel="canonical" href="https://sociovia.netlify.app/">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-maskable.svg">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sociovia">
 <meta property="og:title" content="Sociovia">
@@ -56,9 +58,9 @@
       <div class="emblems" id="look-emblems"></div>
 
       <p class="finder-label">Wearing</p>
-      <div class="chips" id="look-wearing"></div>
+      <div class="look-chips" id="look-wearing"></div>
       <p class="finder-label">Sitting</p>
-      <div class="chips" id="look-spot"></div>
+      <div class="look-chips" id="look-spot"></div>
     </section>
 
     <p class="static-note" id="static-note" hidden></p>
@@ -199,6 +201,7 @@
 
 <div class="overlay overlay-over" id="overlay-over" hidden>
   <p class="over-title">SHIP LOST</p>
+  <div class="over-crew" id="over-crew" aria-hidden="true"></div>
   <p class="over-reason" id="over-reason"></p>
   <dl class="over-stats" id="over-stats"></dl>
   <button class="btn btn-primary" id="btn-again">BACK TO LOBBY</button>

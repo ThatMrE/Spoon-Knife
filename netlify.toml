@@ -19,3 +19,21 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# A cached service worker is how a site gets stuck on an old version: the
+# browser keeps serving the worker it has, and the worker keeps serving the
+# app it cached. The worker itself must always be fetched fresh.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# Netlify does not know the .webmanifest extension and was serving this as
+# application/octet-stream. Chrome parses it anyway, but a manifest a browser
+# declines to read means the install option silently never appears, and the
+# wrong type also keeps it out of Netlify's compression.
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+

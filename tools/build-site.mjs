@@ -28,6 +28,8 @@ const REQUIRED = [
   'js/app.js',
   'js/loopback.js',
   'js/party.js',
+  'sw.js',
+  'manifest.webmanifest',
   'js/side.js',
   'js/find.js',
   'host/bridge.js',

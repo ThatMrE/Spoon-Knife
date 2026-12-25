@@ -117,7 +117,7 @@ export function createFinder({ name, onJoin }) {
   ]) {
     node.replaceChildren(
       ...values.map((value) => {
-        const chip = option('chip', value, value);
+        const chip = option('look-chip', value, value);
         chip.addEventListener('click', () => {
           // Tapping the chosen one again clears it: none of this is required.
           look[key] = look[key] === value ? null : value;

@@ -141,3 +141,25 @@ test('the home page offers the app as a download that needs no account', async (
     `the page links to ${asset}, which the release workflow does not publish`,
   );
 });
+
+test('the app is installable: a manifest, an icon that exists, and a worker', async () => {
+  // Three things a phone checks before it will offer "install". A manifest
+  // that does not parse, or that names an icon that 404s, fails silently —
+  // the install option simply never appears and nobody knows why.
+  const manifest = JSON.parse(await readFile(join(ROOT, 'public/manifest.webmanifest'), 'utf8'));
+
+  assert.equal(manifest.display, 'standalone', 'an installed app should not open in a tab');
+  assert.ok(manifest.name && manifest.start_url, 'a manifest needs a name and a start_url');
+  assert.ok(manifest.icons?.length, 'a manifest with no icon is not installable');
+
+  for (const icon of manifest.icons) {
+    const resolved = resolveStatic(icon.src);
+    assert.ok(resolved, `manifest icon ${icon.src} does not resolve`);
+    await assert.doesNotReject(readFile(resolved), `manifest icon ${icon.src} is not on disk`);
+  }
+
+  // The worker is what makes the install prompt appear at all, and it is
+  // served from the root so its scope covers the whole app.
+  assert.match(resolveStatic('/sw.js'), /public\/sw\.js$/);
+  assert.match(resolveStatic('/manifest.webmanifest'), /public\/manifest\.webmanifest$/);
+});

@@ -3,7 +3,6 @@
  */
 import { ALL_HANDS, APP_ID, C2S, PHASE, S2C } from '/shared/protocol.js';
 import { Net } from '/js/net.js';
-import { Loopback } from '/js/loopback.js';
 import { buzz, sfx, unlockAudio } from '/js/feedback.js';
 import { MotionWatcher } from '/js/motion.js';
 import { renderGizmo } from '/js/gizmos.js';
@@ -32,6 +31,7 @@ const el = {
   lobbyHint: $('lobby-hint'),
   lobbyResult: $('lobby-result'),
   lobbyGames: $('lobby-games'),
+  overCrew: $('over-crew'),
   btnSide: $('btn-side'),
   sideTitle: $('side-title'),
   sideBlurb: $('side-blurb'),
@@ -78,6 +78,13 @@ const state = {
   allHandsId: null,
   /** What a dropped phone needs to get its own seat back. */
   seat: null,
+  /**
+   * Who is at the table, and who was already here last time the lobby was
+   * drawn. The lobby list is rebuilt whole on every update, so without this
+   * every arrival would re-animate everybody.
+   */
+  crew: [],
+  seenCrew: new Set(),
   rejoining: false,
   rejoinAttempt: 0,
 };
@@ -250,7 +257,10 @@ $('btn-solo').addEventListener('click', async () => {
   localStorage.setItem('sociovia:name', name);
   el.homeHint.textContent = '';
 
-  // No server involved: the page runs the rules itself.
+  // No server involved: the page runs the rules itself — which means loading
+  // the rules, ~80 KB of core/ that somebody joining a table never needs. It
+  // is fetched here, on the one tap that actually wants it.
+  const { Loopback } = await import('/js/loopback.js');
   net = wire(new Loopback());
   net.onDown = () => giveUp('Practice ended.');
   await net.connect();
@@ -295,8 +305,30 @@ $('btn-leave').addEventListener('click', () => {
 
 el.btnAgain.addEventListener('click', () => {
   el.over.hidden = true;
+  el.over.removeAttribute('data-lost');
   show('lobby');
 });
+
+/** The crew tumbling out of frame, each at their own moment. */
+function showCrewLost() {
+  el.overCrew.replaceChildren(
+    ...state.crew.map((player, index) => {
+      const face = document.createElement('span');
+      face.className = 'face';
+      face.style.background = colourOf(player.look?.colour).hex;
+      face.textContent = player.look?.emblem ?? '?';
+      // Staggered, and each a little different, so it reads as a crew rather
+      // than one sprite drawn six times.
+      face.style.animationDelay = `${260 + index * 110}ms`;
+      face.style.animationDuration = `${1000 + index * 90}ms`;
+      return face;
+    }),
+  );
+  // Restart the overlay's own shudder even if it played a moment ago.
+  el.over.removeAttribute('data-lost');
+  void el.over.offsetWidth;
+  el.over.setAttribute('data-lost', '');
+}
 
 $('btn-party-again').addEventListener('click', () => {
   party.hideOver();
@@ -353,16 +385,26 @@ function wire(transport) {
     el.lobbyCode.textContent = msg.code;
     el.lobbyCount.textContent = `(${msg.players.length})`;
 
+    state.crew = msg.players;
+    // A first draw is everybody arriving at once, so it cascades; after that
+    // only the person who actually just walked up gets animated.
+    const firstDraw = state.seenCrew.size === 0;
+
     el.lobbyCrew.replaceChildren(
-      ...msg.players.map((player) => {
+      ...msg.players.map((player, index) => {
         const li = document.createElement('li');
         li.classList.toggle('is-ready', player.ready || player.isHost);
         li.classList.toggle('is-me', player.id === state.playerId);
+        if (!state.seenCrew.has(player.id)) {
+          li.classList.add('is-arriving');
+          if (firstDraw) li.style.animationDelay = `${index * 90}ms`;
+        }
 
         const face = document.createElement('span');
         face.className = 'face';
         face.style.background = colourOf(player.look?.colour).hex;
         face.textContent = player.look?.emblem ?? '?';
+        if (firstDraw) face.style.animationDelay = `${index * 90 + 80}ms`;
 
         const who = document.createElement('span');
         who.className = 'who';
@@ -382,6 +424,20 @@ function wire(transport) {
         return li;
       }),
     );
+    // Somebody who leaves and comes back is an arrival again.
+    state.seenCrew = new Set(msg.players.map((player) => player.id));
+
+    // One wave down the table the moment the waiting is over.
+    const everyoneReady =
+      msg.players.length > 1 && msg.players.every((player) => player.ready || player.isHost);
+    if (everyoneReady && !el.lobbyCrew.classList.contains('all-ready')) {
+      el.lobbyCrew.classList.add('all-ready');
+      for (const [index, face] of [...el.lobbyCrew.querySelectorAll('.face')].entries()) {
+        face.style.animationDelay = `${index * 70}ms`;
+      }
+    } else if (!everyoneReady) {
+      el.lobbyCrew.classList.remove('all-ready');
+    }
 
     el.lobbyGames.replaceChildren(
       ...(msg.games ?? []).map((game) => {
@@ -555,6 +611,9 @@ function wire(transport) {
     el.waveOverlay.hidden = true;
     el.countdown.hidden = true;
     el.overReason.textContent = msg.reason;
+    // Spaceteam is co-operative: the ship going down is everybody losing, so
+    // the whole crew goes down with it rather than a number changing.
+    showCrewLost();
     el.overStats.replaceChildren(
       ...[
         ['Score', msg.score],
@@ -778,3 +837,22 @@ detectServer().then((server) => {
 
 // Browsers keep audio muted until a real gesture; the first tap anywhere pays for it.
 document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+/**
+ * Register the service worker, which is what makes a phone offer to install
+ * this to the home screen — the point of a QR code on a table. It is network
+ * first, so it never serves a stale client to a fresh server; see sw.js.
+ *
+ * This only takes on a secure origin, so it works on the public HTTPS site and
+ * does nothing when a phone or a laptop is serving the game over plain HTTP on
+ * the WiFi. That is fine: on a LAN there is nothing to install from and the
+ * app is one tap from the host anyway.
+ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // A phone with service workers blocked still plays; it just cannot be
+      // installed or opened without a network.
+    });
+  });
+}
